@@ -24,7 +24,12 @@ class TenantResponse(TenantBase):
 
 class HealthResponse(BaseModel):
     status: str
-    database: bool = True
+    version: str
+
+
+class ReadyResponse(BaseModel):
+    status: str
+    database: bool
     version: str
 
 
