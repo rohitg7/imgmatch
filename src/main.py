@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.api.v1 import v1_router
+from src.api.v1.health import router as health_router
 from src.core.config import settings
 
 structlog.configure(
@@ -71,3 +72,4 @@ async def logging_middleware(request: Request, call_next):
 
 
 app.include_router(v1_router)
+app.include_router(health_router, tags=["health"])
