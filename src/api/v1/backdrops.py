@@ -408,6 +408,43 @@ async def export_backdrops(
     )
 
 
+@router.get("/{backdrop_id}/image")
+async def get_backdrop_image(
+    backdrop_id: uuid.UUID,
+    tenant: TenantContext = Depends(get_current_tenant),
+    session: AsyncSession = Depends(get_db_session),
+):
+    """Serve the backdrop image file."""
+    result = await session.execute(
+        select(Backdrop).where(
+            and_(
+                Backdrop.id == backdrop_id,
+                Backdrop.tenant_id == tenant.tenant_id,
+            )
+        )
+    )
+    backdrop = result.scalar_one_or_none()
+    if not backdrop:
+        raise HTTPException(status_code=404, detail="Backdrop not found")
+
+    storage = get_storage()
+    try:
+        image_data = await storage.get(backdrop.storage_path)
+    except Exception:
+        raise HTTPException(status_code=404, detail="Image file not found")
+
+    ext = Path(backdrop.original_filename).suffix.lower()
+    content_types = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
+    }
+    content_type = content_types.get(ext, "application/octet-stream")
+
+    return StreamingResponse(BytesIO(image_data), media_type=content_type)
+
+
 @router.get("")
 async def list_backdrops(
     page: Annotated[int, Query(ge=1)] = 1,
